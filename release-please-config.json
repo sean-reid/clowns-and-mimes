@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "include-component-in-tag": false,
+      "pull-request-title-pattern": "chore(release): v${version}",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": false,
+      "draft": true,
+      "force-tag-creation": true,
+      "extra-files": [{ "type": "generic", "path": "game/project.godot" }],
+      "changelog-sections": [
+        { "type": "feat", "section": "Added" },
+        { "type": "perf", "section": "Changed" },
+        { "type": "fix", "section": "Fixed" },
+        { "type": "revert", "section": "Removed" },
+        { "type": "security", "section": "Security" },
+        { "type": "deps", "section": "Dependencies" }
+      ]
+    }
+  }
+}

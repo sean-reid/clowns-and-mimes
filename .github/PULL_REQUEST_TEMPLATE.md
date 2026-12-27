@@ -26,7 +26,7 @@
 
 ## Checklist
 
-- [ ] Branch targets `dev`
+- [ ] Branch targets `main`
 - [ ] Commits follow Conventional Commits
 - [ ] No regressions in CI
 - [ ] Docs updated where relevant

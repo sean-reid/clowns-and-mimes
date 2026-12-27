@@ -423,7 +423,7 @@ We do not attempt binary anti-tamper. The blast radius of cheating is limited be
 
 ## Website
 
-A small Astro site at `website/` deployed to GitHub Pages on every push to `main`.
+A small Astro site at `website/` deployed to GitHub Pages with each release.
 
 It is a single carnival-poster page (`src/pages/index.astro`) with stacked sections: title with the clown/mime portraits, Download (OS-detecting install buttons), How to play, Topologies (an inline SVG explainer per shape), and Controls.
 
@@ -433,9 +433,9 @@ The install buttons resolve to the latest GitHub release asset by platform using
 
 ```mermaid
 flowchart LR
-  PR[PR to dev] -->|checks| CI
-  CI -->|merge| Dev[(dev branch)]
-  Dev -->|promote PR| Main[(main branch)]
+  PR[PR to main] -->|checks| CI
+  CI -->|merge| Main[(main branch)]
+  Main -->|deploy| DevWorkers[Cloudflare Workers dev]
   Main -->|release-please PR| Release
   Release -->|GH Actions| Builds[(Win, Mac, Linux installers)]
   Release -->|deploy| Workers[Cloudflare Workers prod]
@@ -457,18 +457,18 @@ Merging the release-please PR on `main` creates a `v*` tag and a draft GitHub re
 
 - Build game for Windows, macOS, and Linux in parallel jobs.
 - Sign macOS build if signing secrets are configured.
+- Deploy `backend/*` to the production Workers.
 - Attach the installers to the draft release and publish it.
-- Deploy `backend/*` to the matching Workers environment.
 - Deploy website to GitHub Pages.
 
 ## Environments
 
-| Environment | Branch | Backend                                  | Frontend                   |
-| ----------- | ------ | ---------------------------------------- | -------------------------- |
-| dev         | `dev`  | `cm-matchmaker-dev.seanreid.workers.dev` | preview deploy on every PR |
-| production  | `main` | `cm-matchmaker.seanreid.workers.dev`     | GitHub Pages               |
+| Environment | Deployed on    | Backend                                  | Frontend     |
+| ----------- | -------------- | ---------------------------------------- | ------------ |
+| dev         | push to `main` | `cm-matchmaker-dev.seanreid.workers.dev` | none         |
+| production  | release tag    | `cm-matchmaker.seanreid.workers.dev`     | GitHub Pages |
 
-Each environment has its own KV namespace and Durable Object class binding to keep state isolated. Per-PR preview deploys cover the pre-prod sanity check role a staging branch used to handle.
+Each environment has its own KV namespace and Durable Object class binding to keep state isolated.
 
 ## Observability
 

@@ -1,13 +1,12 @@
 name: Deploy website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'website/**'
-      - '.github/workflows/deploy-website.yml'
-      - 'pnpm-lock.yaml'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or commit to build the site from (main if blank)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -26,6 +25,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:

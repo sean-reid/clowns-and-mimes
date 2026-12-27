@@ -53,7 +53,11 @@ pnpm --filter @cm/smoke production   # hits the production backend after a tag
 Two long-lived branches:
 
 - `dev` is the active integration branch. Feature branches target it.
-- `main` is the production branch. `dev` is promoted to `main` via PR. Releases are tagged from `main`.
+- `main` is the production branch. `dev` is promoted to `main` via PR.
+
+Title that PR `chore: promote dev to main` and merge it with a merge commit, never a squash: release-please reads the individual commits on `main` to pick the version and write the changelog, and a `feat` or `fix` title on the promotion would add an entry of its own. It keeps a `chore(release): vX.Y.Z` PR open against `main`; merging that PR creates the tag, which builds the installers, deploys the backend, and publishes the release. Merge `main` back into `dev` afterwards, also with a merge commit.
+
+`feat` bumps the minor version and `fix` the patch. Do not edit `CHANGELOG.md` or the version in `game/project.godot` by hand.
 
 Feature branches: `feat/<short-slug>`, fixes: `fix/<short-slug>`, chores: `chore/<short-slug>`.
 
@@ -76,7 +80,7 @@ Keep commits atomic. One logical change per commit. The repo must be deployable 
 - Keep PRs focused. Smaller is better.
 - Fill out the PR template.
 - All checks must pass before merge.
-- Squash merge is the default.
+- Squash merge is the default. The PR title must be a Conventional Commit, since it becomes the commit and the changelog entry.
 
 ## Testing
 

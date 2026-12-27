@@ -5,11 +5,6 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Optional tag to publish under (skipped if blank)'
-        required: false
-        default: ''
 
 permissions:
   contents: write
@@ -242,75 +237,67 @@ jobs:
           path: out/${{ matrix.artifact }}
           if-no-files-found: error
 
-  publish-release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build-game
-    runs-on: ubuntu-latest
-    concurrency:
-      group: publish-release
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-      - name: Attach installers and publish the draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -eu
-          find dist -type f -exec gh release upload "$GITHUB_REF_NAME" --clobber {} +
-          published="$(gh release list --exclude-drafts --json tagName --jq '.[].tagName')"
-          newest="$(printf '%s\n' "$published" "$GITHUB_REF_NAME" | sort -V | tail -n 1)"
-          latest=false
-          if [ "$newest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$latest"
-
-  deploy-backend:
+  ship:
+    name: Deploy and publish
     if: startsWith(github.ref, 'refs/tags/')
     needs: build-game
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      actions: write
+      contents: write
+    concurrency:
+      group: ship
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
-      - name: Check Cloudflare credentials
-        id: creds
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+      - name: Check whether this is the highest version
+        id: version
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping deploy - CLOUDFLARE_API_TOKEN secret is not set yet."
-          fi
-      - if: steps.creds.outputs.configured == 'true'
-        run: pnpm install --frozen-lockfile
-      - if: steps.creds.outputs.configured == 'true'
-        name: Deploy matchmaker
+          set -eu
+          releases="$(gh release list --json tagName --jq '.[].tagName')"
+          newest="$(printf '%s\n' "$releases" "$GITHUB_REF_NAME" | sort -V | tail -n 1)"
+          latest=false
+          if [ "$newest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+      - name: Deploy backend
+        if: steps.version.outputs.latest == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter @cm/matchmaker deploy:production
-      - if: steps.creds.outputs.configured == 'true'
-        name: Deploy room
+        run: |
+          set -eu
+          : "${CLOUDFLARE_API_TOKEN:?secret is not set}"
+          pnpm install --frozen-lockfile
+          pnpm --filter @cm/matchmaker deploy:production
+          pnpm --filter @cm/room deploy:production
+          pnpm --filter @cm/telemetry deploy:production
+      - name: Attach installers and publish the draft release
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter @cm/room deploy:production
-      - if: steps.creds.outputs.configured == 'true'
-        name: Deploy telemetry
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          set -eu
+          find dist -type f -exec gh release upload "$GITHUB_REF_NAME" --clobber {} +
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$LATEST"
+      # The github-pages environment accepts deploys from main only, so the
+      # site workflow runs there and checks out the tag.
+      - name: Deploy website
+        if: steps.version.outputs.latest == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter @cm/telemetry deploy:production
-
-  # Website deploys live in .github/workflows/deploy-website.yml, which fires on
-  # every push to main. Tag pushes hit main first, so by the time the release
-  # workflow runs the site is already current. Re-running the pages deploy here
-  # races the dedicated workflow's artifact and surfaces BlobNotFound 404s.
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-website.yml --ref main -f ref="$GITHUB_REF_NAME"

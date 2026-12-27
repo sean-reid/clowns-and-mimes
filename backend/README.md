@@ -57,7 +57,7 @@ All tests run under Vitest. The CI workflow (`.github/workflows/ci.yml`) runs th
 
 ## Deploying
 
-The release workflow (`.github/workflows/release.yml`) deploys both Workers to production when a `v*` tag is pushed. A separate dev-deploy workflow (`.github/workflows/deploy-dev.yml`) runs on every push to `dev`. Manual deploys:
+The release workflow (`.github/workflows/release.yml`) deploys both Workers to production when a `v*` tag is pushed. A separate dev-deploy workflow (`.github/workflows/deploy-dev.yml`) runs on every push to `main`. Manual deploys:
 
 ```bash
 pnpm --filter @cm/matchmaker deploy:dev

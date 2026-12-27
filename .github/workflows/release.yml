@@ -269,8 +269,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          published="$(gh release list --exclude-drafts --json tagName --jq '.[].tagName')"
-          newest="$(printf '%s\n' "$published" "$GITHUB_REF_NAME" | sort -V | tail -n 1)"
+          releases="$(gh release list --json tagName --jq '.[].tagName')"
+          newest="$(printf '%s\n' "$releases" "$GITHUB_REF_NAME" | sort -V | tail -n 1)"
           latest=false
           if [ "$newest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
           echo "latest=$latest" >> "$GITHUB_OUTPUT"

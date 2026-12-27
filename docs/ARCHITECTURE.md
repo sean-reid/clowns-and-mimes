@@ -436,7 +436,7 @@ flowchart LR
   PR[PR to dev] -->|checks| CI
   CI -->|merge| Dev[(dev branch)]
   Dev -->|promote PR| Main[(main branch)]
-  Main -->|tag| Release
+  Main -->|release-please PR| Release
   Release -->|GH Actions| Builds[(Win, Mac, Linux installers)]
   Release -->|deploy| Workers[Cloudflare Workers prod]
   Release -->|publish| Pages[GitHub Pages]
@@ -453,11 +453,11 @@ CI on every PR runs:
 - Playwright website tests
 - Dependency vulnerability audit
 
-Release on a `v*` tag:
+Merging the release-please PR on `main` creates a `v*` tag and a draft GitHub release. The tag then runs:
 
 - Build game for Windows, macOS, and Linux in parallel jobs.
 - Sign macOS build if signing secrets are configured.
-- Publish artifacts to GitHub Releases.
+- Attach the installers to the draft release and publish it.
 - Deploy `backend/*` to the matching Workers environment.
 - Deploy website to GitHub Pages.
 

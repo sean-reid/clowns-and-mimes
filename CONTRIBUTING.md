@@ -52,7 +52,7 @@ pnpm --filter @cm/smoke production   # hits the production backend after a tag
 
 Feature branches start from `main` and are squash-merged back into it. Every push to `main` deploys the dev backend.
 
-release-please keeps a `chore(release): vX.Y.Z` PR open against `main` with everything merged since the last release. Merging it creates the tag, which builds the installers, deploys the production backend, publishes the release, and then deploys the website. To update the website without a release, run the `Deploy website` workflow by hand.
+release-please keeps a `chore(release): vX.Y.Z` PR open against `main` with everything merged since the last release. Its checks wait for a maintainer to approve the workflow runs on the PR. Merging it creates the tag, which builds the installers, deploys the production backend, publishes the release, and then deploys the website. To update the website without a release, run the `Deploy website` workflow by hand.
 
 `feat` bumps the minor version and `fix` the patch. Do not edit `CHANGELOG.md` or the version in `game/project.godot` by hand.
 

@@ -257,7 +257,11 @@ jobs:
         run: |
           set -eu
           find dist -type f -exec gh release upload "$GITHUB_REF_NAME" --clobber {} +
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          published="$(gh release list --exclude-drafts --json tagName --jq '.[].tagName')"
+          newest="$(printf '%s\n' "$published" "$GITHUB_REF_NAME" | sort -V | tail -n 1)"
+          latest=false
+          if [ "$newest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$latest"
 
   deploy-backend:
     if: startsWith(github.ref, 'refs/tags/')

@@ -2,6 +2,13 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.2](https://github.com/sean-reid/clowns-and-mimes/compare/v0.9.1...v0.9.2) (2026-12-27)
+
+
+### Fixed
+
+* point the website and the game's update link at seanre.id ([3cf3d92](https://github.com/sean-reid/clowns-and-mimes/commit/3cf3d9278b51fd54364046bfb68ad93dddc3bcdc))
+
 ## [0.9.1] - 2026-07-03
 
 Patch release. Bot movement polish.
